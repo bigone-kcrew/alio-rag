@@ -118,3 +118,20 @@ flowchart LR
 ## 문의
 
 GitHub 이슈로 남겨 주세요(`bigone-kcrew/alio-rag`). 접속 키 신청은 서비스 안내 페이지에서 합니다.
+
+## 사용한 오픈소스·모델
+
+| 구분 | 이름 | 저장소 |
+|---|---|---|
+| 문서 변환 | kordoc | https://github.com/chrisryugj/kordoc |
+| 문서 변환(구형 doc·ppt) | MarkItDown | https://github.com/microsoft/markitdown |
+| 수집(크롤러 엔진) | Crawl4AI | https://github.com/unclecode/crawl4ai |
+| 데이터베이스 | PostgreSQL | https://github.com/postgres/postgres |
+| 벡터 색인 | pgvector | https://github.com/pgvector/pgvector |
+| 한글 키워드 색인 | pg_bigm | https://github.com/pgbigm/pg_bigm |
+| 임베딩 실행 | Ollama | https://github.com/ollama/ollama |
+| 임베딩 모델 | bge-m3 | https://huggingface.co/BAAI/bge-m3 |
+| 재랭크 모델 | KURE-Reranker-nano | https://huggingface.co/nlpai-lab/KURE-Reranker-nano |
+| 사례 카드 추출 LLM | EXAONE | https://github.com/LG-AI-EXAONE |
+
+각 프로젝트의 라이선스와 이용 조건을 따릅니다([NOTICE.md](NOTICE.md)).
