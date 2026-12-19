@@ -31,7 +31,7 @@
 | `body` | boolean | 본문까지(기본 제목만, 키워드 전용). **개수·전수 질문에는 반드시 true** |
 | `limit` / `offset` | integer | 1~50(기본 10) / 건너뛸 수(최대 198) |
 | `all_versions` | boolean | 연혁·시행예정·폐지 포함 |
-| `as_of` | string `YYYY-MM-DD` | 그 날짜에 유효한 판 |
+| `as_of` | string `YYYY-MM-DD` | 법령·기관 내규는 그 날짜에 시행 중인 판(시행 구간, 사본·폐지 제외). 단체협약·공시는 현행만 보여 주고 `as_of_note` 를 붙인다(2026-12-19) |
 | `section` | enum `all|본칙|부칙|별표` | 조문 구분 |
 | `collapse_dup` | boolean | 같은 기관 동일 문서 접기(기본 true) |
 | `distinct_inst` | boolean | 기관당 1건만 |
@@ -44,7 +44,7 @@
 | `latest_only` | boolean | 나중 공시가 있는 행(`series_latest=false`) 제외 |
 | `include_short` | boolean | 본문 없는 껍데기 페이지 포함 |
 
-**응답**: `rows[]`, `count`, 그 밖 메타. 행 필드(대표): `doc_id`, `inst_name`, `ministry`, `doc_title`, `doc_type`, `corpus`, `category`, `art_ref`, `art_title`, `body`, `n_chars`, `score`, `doc_date`, `section`, `edition_state`, `edition_warning`, `edition_group`, `effective_from/to`, `repealed`, `lineage_*`, `same_doc`, `period_label`, `period_label_adj`, `submitted_at`, `series_latest`, `table_header`, `rerank`(적용 시), `pre_release`(해당 시). 응답 메타: `degraded`(부분 결과), `docs_total`, `zero_reasons`, `item_resolved`·`unresolved`·`suggestions`·`ambiguous`·`period_warning`, `has_more`·`next_offset`·`window_exhausted`, `deduped_from`, `expanded_terms`, `period_semantics`, `fallback`·`word_hint`(0건 보강).
+**응답**: `rows[]`, `count`, 그 밖 메타. 행 필드(대표): `doc_id`, `inst_name`, `ministry`, `doc_title`, `doc_type`, `corpus`, `category`, `art_ref`, `art_title`, `body`, `n_chars`, `score`, `doc_date`, `section`, `edition_state`, `edition_warning`, `edition_group`, `effective_from/to`, `repealed`, `lineage_*`, `same_doc`, `period_label`, `period_label_adj`, `submitted_at`, `series_latest`, `table_header`, `rerank`(적용 시), `pre_release`(해당 시). 응답 메타: `degraded`(부분 결과), `docs_total`, `zero_reasons`, `item_resolved`·`unresolved`·`suggestions`·`ambiguous`·`period_warning`, `has_more`·`next_offset`·`window_exhausted`, `deduped_from`, `expanded_terms`, `period_semantics`, `fallback`·`word_hint`(0건 보강). `period=latest` 행에는 제목 연도가 회차보다 3년 이상 이르면 `title_year_warning`(확인 권고)이 붙는다.
 
 **한계·주의**
 - 키워드는 짧은 명사(3자 이상) 권장. 문장형은 `hybrid`/`semantic`.
@@ -76,6 +76,7 @@
 | `offset` | 앞에서 건너뛸 조문 수(서버 설정에서 켜져 있을 때) |
 | `find` | 이 표현(`A|B`)이 나온 구절만 반환(긴 문서용, MCPdeep) |
 | `expand` | `find` 동의어 확장 |
+| `include_cross_links` | `true` = 단체협약 문서는 인용한 내규 조문, 내규 문서는 이를 인용한 단체협약 조문을 `cross_links` 로(같은 기관·현행으로 접음, 명시 인용 기반, 법률 판단 아님). 2026-12-19 |
 
 **응답**: `document`{`doc_id`, `corpus`, `doc_title`, `alias`, `doc_type`, `doc_date`, `rel_path`, `n_articles`, `usecases`, `inst_name`, `ministry`, `edition_*`, `effective_from/to`, `repealed`, `lineage_*`, `created_at`, `updated_at`}, `articles[]`{`seq`, `section`, `chapter`, `art_no`, `art_sub`, `title`, `n_chars`, `body`}, `articles_shown`, (offset 사용 시) `total_articles`·`offset`·`next_offset`.
 
@@ -227,7 +228,7 @@
 | `metric` | `count`·`amount` — 기관 1곳의 연도별 건수 또는 조건부 총액(검증 못 하면 행만) |
 | `limit` / `offset` | 0~200(기본 50, 0 = 건수만) / `next_offset` |
 
-**응답 공통**: `dataset`, `count`, `total`, `exhaustive`, `has_more`, `next_offset`, `rows`|`aggregates`, `source`(`source_doc_ids`), `caveats`, `as_of`, 품질 표식(`quality`·`coverage_warn`·`sum_check`·…). 임원(20305)은 `executives` 로 묶고, 필드를 못 맞추면 `field_candidates` 를 준다.
+**응답 공통**: `dataset`, `count`, `total`, `exhaustive`, `has_more`, `next_offset`, `rows`|`aggregates`, `source`(`source_doc_ids`), `caveats`, `as_of`, 품질 표식(`quality`·`coverage_warn`·`sum_check`·…). 임원(20305)은 `executives` 로 묶고, 필드를 못 맞추면 `field_candidates` 를 준다. 임원(20305) 행은 공시된 임기 종료일이 지났으면 `term_expired:true` 와 «임기 만료는 공석이 아님» 안내가 붙는다(2026-12-19).
 
 **한계·정책**: **전수가 아니면 «전체·최다» 단정 금지**(`exhaustive=false`). 새 데이터셋(b2·c2·contracts)은 **행 조회·건수 허용, 기관 1곳 연도별 조건부 총액 허용, 순위·전 기관 합계·상대방 상위 N·기관 간 비교·횟수·비율은 거부**(`[거부]` 오류로 이유와 대안 안내). `limit`·`offset` 상한 초과는 조용히 줄이지 않고 거부. 동시 실행 3건 상한(`BUSY`), 조회 시간 8초 제한, 같은 질의 5분 캐시(채용은 1분).
 
@@ -251,6 +252,7 @@
 | `limit` | 방향별 1~50(기본 20) |
 | `corpus` | incoming 에서 인용 문서를 찾을 코퍼스 `legal|bylaws`(법령 대상 기본 legal, bylaws 는 `inst` 와 함께) |
 | `inst` | incoming 의 인용 문서 기관명(법령 문서의 내규 피인용에는 필수) |
+| `cross` | `true` = 단체협약↔기관 내규 명시 인용 연결. 단협 조문이면 인용한 내규 조문, 내규 조문이면 이를 인용한 단협 조문(같은 기관·현행으로 접음, 개정으로 조 번호가 옮겨진 의심 연결은 숨김). 이때만 단체협약 문서를 받는다. 2026-12-19 |
 
 **응답**: `outgoing[]`, `incoming[]`, `incoming_scope`, `incoming_truncated`, `candidates_capped`, `approximate:true`, `notes`.
 
@@ -298,6 +300,8 @@
 | `corpus` | `bylaws`(기관 내규) 또는 `ca`(단체협약). 생략하면 둘 다 |
 | `inst` | 기관명(약칭은 정식명으로 해석, 부분일치) |
 | `limit` | 1~50(기본 20) |
+| `view` | `rows`(기본) · `summary`(조문별 인용 기관 수: 단협·내규·모두, 현행 판만, 수록 문서 기준 하한) · `both`(같은 조문을 단협·내규 모두 인용한 기관의 조문 쌍). 2026-12-19 |
+| `hops` | `2` = 법 조문 → 1홉 규정 조문 → 2홉 규정 조문 사슬을 `hop2_rows` 로(간접 영향 후보, 확인 필요). 1홉이 정의·지정 근거 조문만 인용하면 `strength:"weak"`. 2026-12-19 |
 
 (코드에는 기관당 표시 건수 `per_inst`(1~3)도 있으나 `tools/list` 스키마에는 노출되지 않는다.)
 
