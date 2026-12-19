@@ -74,17 +74,18 @@
 
 ## 6. 인덱스 (HNSW, 부분 인덱스)
 
-저장은 `vector(1024)` 전정밀도이고, 인덱스는 **표현식 인덱스**다. 코퍼스별 부분 인덱스(`WHERE corpora @> ARRAY[...]`) 5개가 있다(2026-11-26 `pg_indexes` 조회).
+저장은 `vector(1024)` 전정밀도이고, 인덱스는 **표현식 인덱스**다. 코퍼스별 부분 인덱스(`WHERE corpora @> ARRAY[...]`) 5개가 있다(2026-12-19 기준, 공시 비트 전용 인덱스는 [12](12_tables_indexes_platform.md) 참조).
 
 | 인덱스 | 대상 | 방식 | 파라미터 |
 |---|---|---|---|
 | `idx_emb_hnsw_legal` | 법령 | `halfvec(1024)` 코사인 | m=24, ef_construction=128 |
-| `idx_emb_hnsw_bylaws` | 기관 내규 | 동상 | m=24, ef_construction=128 |
+| `idx_emb_hnsw_bylaws` | 기관 내규 | 동상 | m=24, ef_construction=256(2026-12-19 교체, 이전 128) |
 | `idx_emb_hnsw_bylaws_extra` | 출연연 내규 | 동상 | m=24, ef_construction=128 |
 | `idx_emb_hnsw_ca` | 단체협약 | 동상 | m=24, ef_construction=128 |
-| `idx_emb_hnsw_disclosure` | 경영공시 | **이진 양자화 `bit(1024)` 해밍** | m=16, ef_construction=64 |
+| `idx_emb_hnsw_disclosure` | 경영공시 | **이진 양자화 `bit(1024)` 해밍** | m=16, ef_construction=128(2026-12-19 재빌드, 이전 64) |
 
 - 질의는 «인덱스로 후보 N개 → 원본 vector 로 정확 재순위» 순서다. 공시는 후보 수(비트 후보 약 4,000)가 크므로 반복 스캔(`iterative_scan=relaxed_order`)으로 채운다. 세션 설정 기본 `hnsw.ef_search=400`(스테이징 실측: 1000 은 차가운 캐시에서 15초 제한에 걸렸고 400 은 p50 약 1.06초·실패 0).
+- 기관을 지정한 공시 의미검색은 HNSW 대신 `article_embeddings.bits`(트리거로 채운 비트 열)로 해밍 후보를 고른 뒤 정확 재순위한다([12](12_tables_indexes_platform.md#66-기관-지정-공시-의미검색bits-경로)).
 - 경영공시(가장 큰 코퍼스)에는 정밀도를 일부 포기하고 비트 양자화를 썼다. «품질을 양자화로 깎지 않는다»는 방침과 상충하지 않도록 재검색(원본 재순위)을 둔다.
 - **재임베딩 순서(대량)**: `load_pg(full)` → `append disclosure` → 약칭·활용처 백필 → **HNSW 내리기(`_drop_hnsw`)** → 임베딩 → **고아 정리(`_cleanup_orphans`)** → HNSW 만들기(`_create_hnsw`) → 활용처 kNN 태깅. 인덱스를 붙인 채 임베딩하면 17.5배 느렸다(시간당 23,878건 → 370,326건). 고아 정리를 빼면 유효하지 않은 벡터(재변환 뒤 본문 해시가 바뀐 구 벡터, 한때 전체의 34.8%)를 인덱싱한다.
 - HNSW 빌드는 컨테이너 공유 메모리 제약으로 병렬 워커를 쓸 수 없는 환경이 있었다(직렬 빌드 필수). 재생성에는 며칠이 걸릴 수 있다(한 차례 48.9시간 기록).

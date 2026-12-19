@@ -4,7 +4,7 @@
 
 ## 1. 개요
 
-- PostgreSQL **18.6**, 확장: `vector` 0.8.7, `pg_bigm` 1.2, `pg_trgm` 1.6, `pg_prewarm` 1.2.
+- PostgreSQL **19.0**, 확장: `vector` 1.0.0, `pg_bigm` 1.2, `pg_trgm` 1.6, `pg_prewarm` 1.2(2026-12-19 업그레이드, [12](12_tables_indexes_platform.md)).
 - DB 하나(`alio_rag`)에 **세 스키마**가 있다.
 
 | 스키마 | 역할 | 쓰는 쪽 |
@@ -23,7 +23,7 @@
 | `articles` | 약 1,190만 (정확 11,890,030) | 조문/청크 1행(제목·본문·`art_no`·`art_sub`·`art_key`·장·구분) |
 | `article_hash` | 약 1,090만 | `articles.id` → `text_hash` 매핑(+ `prefixed`, `base_hash`) |
 | `embed_queue` | 약 640만 | 고유 해시 1개당 대표 조문 1행 |
-| `article_embeddings` | 6,949,400 (정확) | `text_hash` → `vector(1024)`, `model`, `corpora text[]` |
+| `article_embeddings` | 6,949,400 (정확) | `text_hash` → `vector(1024)`, `model`, `corpora text[]`, `bits bit(1024)`(2026-12-19 추가, 트리거로 채움 — [12](12_tables_indexes_platform.md)) |
 | `institutions` | 378 (정확) | 기관 코드·이름·소관부처 |
 | `inst_meta` | 약 355 | 기관 유형·지역·인원·규모 구간 |
 | `bylaw_law_compliance` | 약 1.7만 | 내규가 인용하는 법령의 개정 격차 판정(일일 갱신) |
@@ -49,7 +49,7 @@
 | `articles` | `GIN (lower(body) gin_bigm_ops)`, `GIN (lower(title) gin_bigm_ops)`, `GIN (title gin_trgm_ops)` | **한글 키워드 검색**(pg_bigm: 2-gram) |
 | `documents` | `GIN (doc_title gin_trgm_ops)`, `GIN (alias gin_trgm_ops)`, `GIN (usecases)`, `(corpus)`, `(inst_code)`, `(doc_type)`, `(corpus, inst_code, doc_title, doc_date)`, `((meta->>'dup_group'))` | 제목 유사도, 활용처, 판본·중복 묶음 |
 | `article_hash` | `PK(id)`, `(text_hash)`, `(base_hash)` | 해시 ↔ 조문 |
-| `article_embeddings` | `PK(text_hash)`, **코퍼스별 부분 HNSW 5개**([04](04_load_embedding.md)) | 의미 검색 |
+| `article_embeddings` | `PK(text_hash)`, **코퍼스별 부분 HNSW 5개**([04](04_load_embedding.md)), 공시 `bits` 전용 HNSW(2026-12-19), 트리거 `trg_article_embeddings_bits` | 의미 검색 |
 
 - **pg_bigm 식 일치 규칙**: 인덱스 식이 `lower(body)` 이므로 질의도 `lower(a.body) LIKE ...` 형태여야 인덱스를 탄다. `ILIKE` 를 쓰면 플래너가 인덱스를 못 써서 순차 스캔(실측 2.1~2.3초 → 인덱스 사용 시 4ms)이다. 이 식을 `load_pg.js` 의 인덱스 정의와 «같게» 유지한다.
 - **2글자 이하 키워드**는 trigram 계열 인덱스로 처리가 어렵다. 한글 2-gram 은 pg_bigm 이 처리하지만 흔한 말은 넓게 걸려 느리다(예 «휴가» 약 8초, 1~2자 흔한 말은 10초 초과).

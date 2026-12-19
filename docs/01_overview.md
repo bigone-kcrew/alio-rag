@@ -61,7 +61,7 @@ flowchart TB
 | 수집 슬롯 스크립트 | 07시·12시·19시(KST) 회차 수집 | a·c = 전체(입찰 제외), b = 입찰 경량 |
 | 변환 워커(kordoc) | 문서 → Markdown | 서버 컨테이너 + 보조 서버, 대용량은 별도 러너 |
 | 새벽 델타 | 04:35 에 어제 이후 바뀐 Markdown 만 파싱·적재·임베딩 | 기본 경로가 전체 TRUNCATE 가 아님 |
-| PostgreSQL 18 | 본 DB. `pgvector` 0.8.7, `pg_bigm` 1.2, `pg_trgm` 1.6, `pg_prewarm` | 확장 버전은 2026-11-26 조회 |
+| PostgreSQL 19.0 | 본 DB. `pgvector` 1.0.0, `pg_bigm` 1.2, `pg_trgm` 1.6, `pg_prewarm` | 2026-12-19 업그레이드([12](12_tables_indexes_platform.md)) |
 | 임베딩 서버 | ollama 에서 bge-m3 를 GPU 로 실행 | 질의 임베딩도 같은 모델 |
 | MCP 서버 | Node.js 단일 프로세스. stdio 와 Streamable HTTP(무상태) | 의존성은 `pg` 하나 |
 | 게이트웨이 | TLS 종단, 키 검증은 서버 내부(`auth_tier`) | 내부 구성은 일반화 |
