@@ -46,6 +46,20 @@
 
 **응답**: `rows[]`, `count`, 그 밖 메타. 행 필드(대표): `doc_id`, `inst_name`, `ministry`, `doc_title`, `doc_type`, `corpus`, `category`, `art_ref`, `art_title`, `body`, `n_chars`, `score`, `doc_date`, `section`, `edition_state`, `edition_warning`, `edition_group`, `effective_from/to`, `repealed`, `lineage_*`, `same_doc`, `period_label`, `period_label_adj`, `submitted_at`, `series_latest`, `table_header`, `rerank`(적용 시), `pre_release`(해당 시). 응답 메타: `degraded`(부분 결과), `docs_total`, `zero_reasons`, `item_resolved`·`unresolved`·`suggestions`·`ambiguous`·`period_warning`, `has_more`·`next_offset`·`window_exhausted`, `deduped_from`, `expanded_terms`, `period_semantics`, `fallback`·`word_hint`(0건 보강). `period=latest` 행에는 제목 연도가 회차보다 3년 이상 이르면 `title_year_warning`(확인 권고)이 붙는다.
 
+**질의 보정 응답 필드(2026-12-23, 해당할 때만 붙음)**
+
+| 필드 | 언제 | 뜻 |
+|---|---|---|
+| `artref_routed` | `semantic=true` 인데 질의에 «제N조» 가 있음 | 임베딩은 조번호를 구분하지 못해 조번호 정확 조회(키워드 경로)로 돌렸다. 질의의 법령명·문서명으로 제목을 먼저 맞춘다 |
+| `item_route` | `corpus=disclosure` + `inst` + 항목형 질의(계약 내역·평균보수·임직원 수 등, 높은 신뢰 패턴 1개) | 그 기관의 공시 항목 페이지(질의에 회차·연도가 있으면 그 회차, 없으면 최신 2건)를 앞에 붙였다. 필터가 아니라 보강이다 |
+| `auto_year` | 내규 질의에 «2021년» 같은 연도 1개(올해 이전, 월 없음) | `as_of=그해 12-31` 로 바꾸고 연도 문구는 검색어에서 뺐다 |
+| `ca_year` | 단체협약 질의에 연도 1개 | 단협은 `as_of` 미지원이라 그 연도 판(파일명·폴더 연도)을 앞에 놓았다. 못 찾으면 현행판 결과와 안내 |
+| `inst_ignored` | `corpus=legal` 에 `inst` 를 줌 | 법령에는 기관 문서가 없어 `inst` 를 빼고 검색했다(법령명이면 keyword 에) |
+| `out_of_scope` | 기관명이 지방공기업 등 수록 범위 밖으로 보임 | 수록 기관(ALIO 공시 대상)이 아니라는 안내. 0건이면 `zero_hint` 도 이 안내 |
+
+- 날짜 표기 변형: 키워드의 `2021.1.1` 과 `2021년 1월 1일` 같은 표기를 서로 바꿔 함께 찾는다.
+- `search_extra` 도 `auto_year`·`out_of_scope` 규칙을 같이 쓴다.
+
 **한계·주의**
 - 키워드는 짧은 명사(3자 이상) 권장. 문장형은 `hybrid`/`semantic`.
 - 결과는 상위 후보이므로 **전수·순위를 말할 수 없다**. «몇 곳» 질문은 `count_institutions`, 기관 단위 집계는 `distinct_inst`.
