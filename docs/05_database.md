@@ -11,7 +11,7 @@
 |---|---|---|
 | `public` | 문서·조문·임베딩 등 **검색의 핵심 데이터** | 적재 파이프라인(쓰기), 검색 서버(읽기) |
 | `rag_ext` | **구조화 추출 결과**(공시 표 값, 계약·소송·이사회·기부, 징계·지적, 채용, 사례 카드, 인용 링크)와 그 `*_current`·`*_public` 뷰 | 추출기(쓰기), `structured_query`·`find_cases`(읽기) |
-| `rag_sql` | **`query_sql` 전용 읽기 뷰 13개** — 공개해도 되는 열만 | 읽기 전용 롤 `mcp_sql_ro` |
+| `rag_sql` | **`query_sql` 전용 읽기 뷰**(2026-11-26 13개 → 2026-12-30 19개) — 공개해도 되는 열만 | 읽기 전용 롤 `mcp_sql_ro` |
 
 - 구조화 표는 **원천 행 테이블 → `_current` 뷰(현행·비합계 행) → `_public` 뷰(공개용 열) → `rag_sql` 뷰** 순으로 얇아진다. 아래 계층마다 «공개 가능한 만큼만» 노출한다.
 
@@ -109,7 +109,10 @@
 
 뷰 13개(2026-11-26): `institutions`, `item_codes`, `doc_fields`, `b2_bizcost`, `b2_board`, `b2_contrib`, `b2_donation`, `b2_lawsuit`, `c2_audit_opinion`, `c2_board_agenda`, `c2_board_meeting`, `c2_eval_score`, `c2_finding_item`.
 
-- `rag_sql.doc_fields` 는 `rag_ext.doc_fields_current` 에서 **항목 코드 4종**(20201 임직원 수 등)만 노출하고, 보정된 단위(`unit_std`)를 CASE 로 계산해 낸다.
+2026-12-30 조회 기준 19개: 위 13개 + `c2_eval_grade`, `contract_public`, `contract_small_agg`, `contract_cp_year`, `staff_counts_current`, `union_membership`.
+
+- `rag_sql.doc_fields` 는 `rag_ext.doc_fields_current` 에서 보정된 단위(`unit_std`)를 CASE 로 계산해 낸다. 노출 항목은 2026-11-26 의 4종(20201 임직원 수 등)에서 2026-12-29 에 **35종**(안전관리·사망사고·청렴도·재무 등)으로 늘었고, 끝에 `col_basis`·`grade_rank`·`grade_scale` 열이 붙었다. 21401 처럼 표 구조가 복잡한 항목은 제외했다.
+- `rag_sql.contract_cp_year`(2026-12-29): 연도 × 정규화 상대방 집계(약 30만 행)를 담은 구체화 뷰(`rag_ext.contract_cp_year_m`)의 공개 투영이다. 상대방 정규화는 기관 1곳 순위와 같고, 빈·무효·개인 묶음은 뷰에서 뺀다.
 - `rag_sql.b2_*` 는 `rag_ext.b2_*_public` 의 얇은 투영이다. `_public` 은 `_current`(현행·비합계 행)에서 자유 서술·원본 열을 뺀 것이다. 계약 `contract_public` 은 계약명·내용·사유에서 전화번호·주소 형태를 `[전화]`·`[주소]` 로 치환하고 상대방 명칭은 «회사로 분류된 것만» 키로 노출한다. 사택·관사 임차 같은 개인 주거 성격 행은 제외한다.
 - `b2_hidden_inst_years`: 금액이 비정상적으로 큰 행(1e12 초과 등)이 있는 (기관·연도)를 모아 두고, 조건부 총액 계산에서 그 기관·연도를 «검증 못 함»으로 처리하는 데 쓴다.
 

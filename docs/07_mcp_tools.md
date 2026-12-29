@@ -1,7 +1,8 @@
 # 07. MCP 도구 14개 상세
 
-> 기준일 2026-11-26. **정의의 근거**: 운영 MCP 서버(이미지 `dev-20261126c15`)의 `tools/list` 응답을 서버 프로세스에서 직접 추출했다(등급 `external` 14개 확인, `find_citing` 추가; 앞선 c13 추출은 13개였다). 인자·열거값·필수 여부는 그 응답과 같다. **동작의 근거**: `src/serving/` 핸들러 코드. 대조 결과는 [CHECKLIST.md](../CHECKLIST.md)에 있다.
-> 서버는 일부 도구의 설명을 «도구 목록 크기 예산» 때문에 일부러 짧게 둔다(`structured_query`·`find_citing`·`find_cases`·`query_sql` 등). 아래 «용도»는 코드에 근거한 더 자세한 설명이다.
+> 기준일 2026-11-26, **2026-12-30 갱신**. **정의의 근거**: 운영 MCP 서버의 `tools/list` 응답을 서버 프로세스에서 직접 추출했다(2026-12-30, 등급 `external`·`internal` 모두 14개). 인자·열거값·필수 여부는 그 응답과 같다. **동작의 근거**: `src/serving/` 핸들러 코드와 운영 기록. 대조 결과는 [CHECKLIST.md](../CHECKLIST.md)에 있다.
+>
+> **도구 설명 축소(2026-12-30)**: AI 도구가 연결 때 받는 도구 설명을 약 절반(전체 약 2만 자 → 약 1만 자)으로 줄였다. 각 도구 설명은 첫 문장(발견용 키워드)과 신뢰 안내 한 줄, 최소 라우팅만 남기고, 인자 설명은 이름·열거값으로 뜻이 드러나지 않는 것만 짧게 둔다. 인자 이름·타입·필수 여부·기본값·기능은 그대로다. 자세한 규칙은 `list_catalog(kind="tool_guide", q="<도구 이름>")` 으로 필요할 때 받는다(줄이기 전 설명 전문). 아래 «용도»·인자 표는 자세한 규칙 기준이다. 클라이언트는 도구 목록을 연결 때 받아 두므로, 줄어든 목록은 다시 연결한 뒤에 보인다.
 
 ## 공통 사항
 
@@ -40,11 +41,11 @@
 | `report_period` | string | 공시 **보고 대상**: `2025Q4`·`2025` |
 | `target_year` | string | 문서 제목의 «20XX년» |
 | `sort` | enum `latest` | 같은 기관·항목 계열에서 최신 우선 |
-| `expand`, `months`, `brief` | boolean / integer / boolean | 동의어 확장(1쪽만), 최근 N개월 제출분, 본문 120자 축소 |
+| `expand`, `months`, `brief` | boolean / integer / boolean | 동의어 확장(1쪽만), 최근 N개월 제출분, 본문 120자 축소. `months` 는 제출일 기준이며, 채용 공고(B1020)는 공고일이 있으면 공고일 기준이다(2026-12-30, 공고일 보정은 진행 중) |
 | `latest_only` | boolean | 나중 공시가 있는 행(`series_latest=false`) 제외 |
 | `include_short` | boolean | 본문 없는 껍데기 페이지 포함 |
 
-**응답**: `rows[]`, `count`, 그 밖 메타. 행 필드(대표): `doc_id`, `inst_name`, `ministry`, `doc_title`, `doc_type`, `corpus`, `category`, `art_ref`, `art_title`, `body`, `n_chars`, `score`, `doc_date`, `section`, `edition_state`, `edition_warning`, `edition_group`, `effective_from/to`, `repealed`, `lineage_*`, `same_doc`, `period_label`, `period_label_adj`, `submitted_at`, `series_latest`, `table_header`, `rerank`(적용 시), `pre_release`(해당 시). 응답 메타: `degraded`(부분 결과), `docs_total`, `zero_reasons`, `item_resolved`·`unresolved`·`suggestions`·`ambiguous`·`period_warning`, `has_more`·`next_offset`·`window_exhausted`, `deduped_from`, `expanded_terms`, `period_semantics`, `fallback`·`word_hint`(0건 보강). `period=latest` 행에는 제목 연도가 회차보다 3년 이상 이르면 `title_year_warning`(확인 권고)이 붙는다.
+**응답**: `rows[]`, `count`, 그 밖 메타. 행 필드(대표): `doc_id`, `inst_name`, `ministry`, `doc_title`, `doc_type`, `corpus`, `category`, `art_ref`, `art_title`, `body`, `n_chars`, `score`, `doc_date`, `section`, `edition_state`, `edition_warning`, `edition_group`, `effective_from/to`, `repealed`, `lineage_*`, `same_doc`, `period_label`, `period_label_adj`, `submitted_at`, `series_latest`, `table_header`, `rerank`(적용 시), `pre_release`(해당 시), `na_page`·`na_note`(기관이 «해당 사항 없음»으로 낸 공시 페이지, 2026-12-30), `posted_at`(채용 공고의 공고일, 있을 때). 응답 메타: `degraded`(부분 결과), `docs_total`, `zero_reasons`, `item_resolved`·`unresolved`·`suggestions`·`ambiguous`·`period_warning`, `has_more`·`next_offset`·`window_exhausted`, `deduped_from`, `expanded_terms`, `period_semantics`, `fallback`·`word_hint`(0건 보강). `period=latest` 행에는 제목 연도가 회차보다 3년 이상 이르면 `title_year_warning`(확인 권고)이 붙는다.
 
 **질의 보정 응답 필드(2026-12-23, 해당할 때만 붙음)**
 
@@ -93,6 +94,8 @@
 | `include_cross_links` | `true` = 단체협약 문서는 인용한 내규 조문, 내규 문서는 이를 인용한 단체협약 조문을 `cross_links` 로(같은 기관·현행으로 접음, 명시 인용 기반, 법률 판단 아님). 2026-12-19 |
 
 **응답**: `document`{`doc_id`, `corpus`, `doc_title`, `alias`, `doc_type`, `doc_date`, `rel_path`, `n_articles`, `usecases`, `inst_name`, `ministry`, `edition_*`, `effective_from/to`, `repealed`, `lineage_*`, `created_at`, `updated_at`}, `articles[]`{`seq`, `section`, `chapter`, `art_no`, `art_sub`, `title`, `n_chars`, `body`}, `articles_shown`, (offset 사용 시) `total_articles`·`offset`·`next_offset`.
+
+**숨김 문서(2026-12-30)**: 검색에서 숨긴 문서를 `doc_id` 로 직접 조회하면 두 사유를 구분해 알려 준다 — 다른 기관 자료가 섞여 수집된 것으로 의심되는 문서는 `foreign_suspect:true`, 내용 없는 자리표시 문서(예: 실물이 내규 코퍼스에 있는 내부규정 공시 자리)는 `foreign_suspect:false`·`hidden:true`·`hidden_reason:"placeholder"` 와 안내 문구.
 
 **한계**: 조문은 `seq` 순. 200개를 넘는 문서의 뒷부분은 `offset`(또는 `get_article`)이 필요. `n_articles` 와 실제 행 수가 다를 수 있다. **실패 시**: 「문서 없음」→ `search_corpus` 결과의 `doc_id` 를 그대로 사용.
 
@@ -166,9 +169,9 @@
 
 | 인자 | 설명 |
 |---|---|
-| `kind` **필수** | `institutions`(ministry 포함)·`ministries`·`doc_types`·`usecases`·`items`(공시 항목명)·`case_topics`·`case_types`·`case_results`·`case_codes`(사례 카드용)·`sql_guide`(`query_sql` 가이드) |
-| `corpus` | 문서 수를 셀 코퍼스(기본 all, `items` 는 무관) |
-| `q` | 값에 포함된 글자로 거르기(부분일치) |
+| `kind` **필수** | `institutions`(ministry 포함)·`ministries`·`doc_types`·`usecases`·`items`(공시 항목명)·`case_topics`·`case_types`·`case_results`·`case_codes`(사례 카드용)·`sql_guide`(`query_sql` 가이드)·`tool_guide`(도구별 자세한 설명, 2026-12-30) |
+| `corpus` | `all|legal|bylaws|ca|disclosure` — 문서 수를 셀 코퍼스(기본 all, `items` 는 무관) |
+| `q` | 값에 포함된 글자로 거르기(부분일치). `tool_guide` 에서는 도구 이름 — 주면 그 도구의 줄이기 전 설명·인자 설명 전문, 없으면 도구 이름 목록 |
 | `limit` / `offset` | 1~200(기본 50) / `next_offset` 으로 이어서 |
 | `code` | `case_*` kind 에서 코드 한정 |
 
@@ -177,6 +180,7 @@
 ```json
 {"name":"list_catalog","arguments":{"kind":"institutions","q":"공항"}}
 {"name":"list_catalog","arguments":{"kind":"sql_guide"}}
+{"name":"list_catalog","arguments":{"kind":"tool_guide","q":"structured_query"}}
 ```
 
 ---
@@ -229,27 +233,56 @@
 
 **용도**: 기관별 값·건수를 DB 에서 **직접 조회·집계**(문서 검색이 아님). 자유 SQL 없이 `dataset` 별 허용 인자만 받는다.
 
-**데이터셋**: `field_values`(공시 표 값: 임직원 수·보수·채용·일반현황 등, 기관 비교·시계열) · `recruit`(접수 중·마감 임박 채용) · `discipline`(징계 처분) · `findings`(국회 B1210·감사원 B1220 지적) · `b2_bizcost`(업무추진비) · `b2_lawsuit`(소송) · `b2_board`(이사회 의결) · `b2_donation`(기부) · `b2_contrib`(출연) · `c2_meeting`·`c2_agenda`·`c2_audit`·`c2_finding`(이사회 회의·안건·감사의견·지적 항목. 경영평가 `c2_eval` 은 코드에 있으나 2026-11-26 `tools/list` 의 enum 에는 없다 — 별도 플래그) · `contracts`(계약; 공개용 뷰).
+**데이터셋**(2026-12-30 `tools/list` enum 순): `field_values`(공시 표 값: 임직원 수·보수·신입사원 초임·채용·재무 등, 기관 비교·시계열) · `recruit`(채용 공고) · `discipline`(징계 처분) · `findings`(국회 B1210·감사원 B1220 지적) · `b2_bizcost`(업무추진비) · `b2_lawsuit`(소송) · `b2_board`(이사회 의결) · `b2_donation`(기부) · `b2_contrib`(출연) · `c2_meeting`·`c2_agenda`·`c2_audit`·`c2_finding`·`c2_eval`(이사회 회의·안건·감사의견·지적 항목·경영평가) · `contracts`(계약; 공개용 뷰) · `eval_grade`(경영평가 종합 등급, 실적연도별) · `eval_followup`(경영평가 지적사항·조치계획·결과) · `board_count`(이사회 개최 횟수, 회의록·활동내역이 일치하는 기관·연도만) · **`t4`**(추가 표, `kind` 로 고름 — 아래).
+
+**`dataset="t4"` + `kind`(2026-12-30)**: 공시 표 8종을 한 데이터셋으로 묶었다. 기관 1곳 필수, `year` 를 주지 않으면 기관별 최신 공시만. 순위·집계 거부 규칙은 b2·c2 와 같다. `kind` 가 없거나 틀리면 «dataset=t4 는 kind 필수» 오류.
+
+| `kind` | 공시 코드 | 내용 |
+|---|---|---|
+| `welfare_rules` | 63701 | 복리후생 항목·내용·근거 규정 |
+| `eval_findings` | 42703 | 경영평가 지적사항·조치(표 행 단위) |
+| `audit_status` | B1210·B1220 | 국회·감사원 등 지적의 조치 상태·기준일·후속 게시물(`code` 로 거름) |
+| `timeoff` | 63787 | 근로시간 면제(타임오프) 한도·운영 |
+| `exec_allowance` | 20501 | 임원 세부 수당 |
+| `reemploy` | 31921 | 퇴직 임직원 재취업 현황(성명은 저장하지 않음) |
+| `guarantee` | 32101 | 담보제공 및 채무보증 현황 |
+| `tax_audit` | 32225 | 세무조사 결과 |
+
+`dataset="t4", kind="welfare_rules"` 는 옛 이름 `dataset="welfare_rules"` 호출과 응답이 같다(옛 이름도 받지만 목록에는 보이지 않는다). 31801 장단기 차입금은 데이터셋이 아니라 `field_values` 의 대표 필드(장기·단기 기말잔액)로 앞에 준다.
+
+**기관을 정하지 않은 나열·순위(2026-12-29)**: `field_values` 는 `inst` 를 빼고 `field`(정규화 키 1개)+`from`(연도 1개)를 주면 전 기관의 그 연도 값을 나열하고, `order=desc|asc` 로 정렬한다(예 부채비율 `31201:debt_ratio`, 사망자 `70461:fatalities.total`, 청렴도 `40211:integrity_grade`). `contracts` 는 `group_by="counterparty"` 에 `inst` 없이 `year` 1개를 주면 전 기관 계약 상대방 순위(기본 `metric=count`)를 주고, 상대방이 비어 있는 행은 빼고 그 수를 `excluded` 로 표시한다. **둘 다 값이 적재·추출된 기관 기준이라 빠진 기관이 있을 수 있다** — 응답 caveat 에 «적재 기관 기준·상대방 정규화 한계·원문 확인» 이 붙으며, 순위를 인용할 때는 원문을 확인한다. 부채비율 상위는 자본 잠식 기관의 극단값이 차지한다.
+
+**표 값 보강(2026-12-29)**:
+- **등급 숫자화**: 등급 값(청렴도 40211 등, 안전·정보보호 등급 포함 4개 항목)에 `grade_rank`(1=최상)·`grade_scale`(등급 체계)을 붙인다. «1등급 기관» 같은 나열과 정렬은 `grade_rank` 기준이다. 70432 는 척도 2종(S~D, 양호~미흡)이 섞여 있어 `grade_scale` 로 나눠 읽는다.
+- **소송·자문 건수**: `field_values` 에 `item="21301"` 이면 연도별 소송 건수(소송·제소·피소·직접수행·소송위임), `item="21311"` 이면 법률자문 건수(고문변호사 계·외 계)를 기관별 최신 공시 페이지에서 규칙으로 읽어 준다. 사건·변호사 이름은 주지 않는다. 서식이 다른 기관은 «표를 읽지 못함» 으로 알린다.
+- **유연근무 표 복원**: 21401(일·가정 양립)의 2단 머리 표에서 어긋나던 유연근무 값 위치를 바로잡아 `flexwork_fixed`(구분·연도·남·여)로 준다. 전수 점검에서 350기관 중 349곳 복원, 세부 합계 일치 99.4%.
+- 0건 응답에 같은 기관·항목을 «해당 사항 없음» 으로 공시한 회차가 있으면 `zero_row_hint.na_disclosed` 와 «추출 실패 아님» 문구가 붙는다(2026-12-30). 이 표시가 없는 0건은 여전히 «확인되지 않음» 이다.
 
 | 인자(대표) | 설명 |
 |---|---|
 | `dataset` **필수** | 위 값 |
-| `inst` | 기관명(약칭 가능, 쉼표로 최대 5). `field_values` 필수 |
+| `kind` | `t4` 필수: 위 표의 8종 |
+| `inst` | 기관명(약칭 가능, 쉼표로 최대 5). `field_values` 는 생략하면 `field`+`from` 으로 전 기관 나열. `t4`·`recruit` `mode=list` 는 필수 |
 | `item`, `field`, `from`, `to`, `basis`, `tables`, `detail` | `field_values` 용: 항목·필드 키(`"20201:staff_total"` 또는 `"평균보수"`)·열 범위·`결산|예산|분기|연도`·재무 전체 표·임원 셀 단위 |
-| `mode`, `days` | `recruit`: `open|closing_soon`(필수), 임박 일수 1~30 |
+| `mode`, `days` | `recruit`: `open`(접수 중)·`closing_soon`(마감 임박)·`list`(2026-12-30, 기관 1~5곳의 지난 공고 포함 목록, 공고 시작일 최신순, `year` 로 연도) 중 하나(필수), 임박 일수 1~30 |
 | `type`, `code`, `status`, `year`, `month`, `result`, `q` | 처분·고용형태, 지적 코드 `B1210|B1220`, 지적 상태, 연도, 월, 결과 문구, 키워드(2자 이상) |
-| `group_by` | `type|year|inst|status|code` — 데이터셋별로 허용되는 값이 다르다. 새 데이터셋은 `year` 만 |
-| `metric` | `count`·`amount` — 기관 1곳의 연도별 건수 또는 조건부 총액(검증 못 하면 행만) |
+| `group_by` | `type|year|inst|status|code|counterparty` — 데이터셋별로 허용되는 값이 다르다. 새 데이터셋은 `year` 만. `contracts` 의 `counterparty` 는 기관 1곳+연도 1개면 그 기관의 상대방 순위(상위 20), 기관을 빼고 연도 1개면 전 기관 상대방 순위(상위 50) |
+| `order` | `desc|asc` — `field_values` 기관 미지정 나열의 정렬(등급은 `grade_rank` 기준) |
+| `metric` | `count`·`amount` — 기관 1곳의 연도별 건수 또는 조건부 총액(검증 못 하면 행만), `contracts` 상대방 순위의 기준 |
+| `detail`, `tables` | `field_values`: 20305 임원 셀 단위 값(`rows`), 재무 전체 표(`all`) |
 | `limit` / `offset` | 0~200(기본 50, 0 = 건수만) / `next_offset` |
 
-**응답 공통**: `dataset`, `count`, `total`, `exhaustive`, `has_more`, `next_offset`, `rows`|`aggregates`, `source`(`source_doc_ids`), `caveats`, `as_of`, 품질 표식(`quality`·`coverage_warn`·`sum_check`·…). 임원(20305)은 `executives` 로 묶고, 필드를 못 맞추면 `field_candidates` 를 준다. 임원(20305) 행은 공시된 임기 종료일이 지났으면 `term_expired:true` 와 «임기 만료는 공석이 아님» 안내가 붙는다(2026-12-19).
+**응답 공통**: `dataset`, `count`, `total`, `exhaustive`, `has_more`, `next_offset`, `rows`|`aggregates`, `source`(`source_doc_ids`), `caveats`, `as_of`, 품질 표식(`quality`·`coverage_warn`·`sum_check`·…), 해당 시 `grade_rank`·`grade_scale`·`flexwork_fixed`·`excluded`·`zero_row_hint.na_disclosed`. 임원(20305)은 `executives` 로 묶고, 필드를 못 맞추면 `field_candidates` 를 준다. 임원(20305) 행은 공시된 임기 종료일이 지났으면 `term_expired:true` 와 «임기 만료는 공석이 아님» 안내가 붙는다(2026-12-19).
 
-**한계·정책**: **전수가 아니면 «전체·최다» 단정 금지**(`exhaustive=false`). 새 데이터셋(b2·c2·contracts)은 **행 조회·건수 허용, 기관 1곳 연도별 조건부 총액 허용, 순위·전 기관 합계·상대방 상위 N·기관 간 비교·횟수·비율은 거부**(`[거부]` 오류로 이유와 대안 안내). `limit`·`offset` 상한 초과는 조용히 줄이지 않고 거부. 동시 실행 3건 상한(`BUSY`), 조회 시간 8초 제한, 같은 질의 5분 캐시(채용은 1분).
+**한계·정책**: **전수가 아니면 «전체·최다» 단정 금지**(`exhaustive=false`). 새 데이터셋(b2·c2·contracts·t4)은 **행 조회·건수 허용, 기관 1곳 연도별 조건부 총액 허용, 전 기관 합계·기관 간 비교·횟수·비율은 거부**(`[거부]` 오류로 이유와 대안 안내). 예외는 위의 `field_values` 기관 미지정 나열과 `contracts` 상대방 순위다(2026-12-29, 적재 기관 기준 caveat 동반). `limit`·`offset` 상한 초과는 조용히 줄이지 않고 거부. 동시 실행 3건 상한(`BUSY`), 조회 시간 8초 제한, 같은 질의 5분 캐시(채용은 1분).
 
 ```json
 {"name":"structured_query","arguments":{"dataset":"field_values","inst":"○○공사","item":"임직원 수","from":"2023","to":"2025"}}
 {"name":"structured_query","arguments":{"dataset":"recruit","mode":"closing_soon","days":7,"limit":20}}
 {"name":"structured_query","arguments":{"dataset":"b2_bizcost","inst":"○○공사","year":2024,"metric":"amount"}}
+{"name":"structured_query","arguments":{"dataset":"field_values","field":"31201:debt_ratio","from":"2024","order":"desc"}}
+{"name":"structured_query","arguments":{"dataset":"t4","kind":"welfare_rules","inst":"○○공단","q":"퇴직금"}}
+{"name":"structured_query","arguments":{"dataset":"recruit","mode":"list","inst":"○○공사","year":2025}}
 ```
 
 ---
@@ -365,6 +398,8 @@
 ## 14. `query_sql`
 
 **용도**: **공개용 읽기 전용 뷰**에 대한 SELECT 한 문장(최대 200행). 먼저 `list_catalog(kind=sql_guide)` 로 표·열·규칙을 확인한다. 적재된 표본 기준이므로 전수·합계를 단정하지 않는다.
+
+**기관 간 조회 확대(2026-12-29)**: 공시 표 값 뷰 `doc_fields` 가 4개 항목에서 **35개 항목**(안전관리·사망사고·청렴도·장애인 고용·재무 등)으로 늘었고, 등급 숫자 열 `grade_rank`·`grade_scale` 과 열 기준 `col_basis` 가 붙었다. 연도별 계약 상대방 집계 뷰 `contract_cp_year` 가 추가됐다(상대방이 빈 행 제외). `contract_public` 을 상대방으로 묶은 집계에서는 상대방이 빈 묶음 행을 빼고 경고한다. 예: «2025년 사망사고가 있는 기관», «2024년 청렴도 1등급 기관», «2024년 부채비율 상위 10».
 
 | 인자 | 설명 |
 |---|---|
